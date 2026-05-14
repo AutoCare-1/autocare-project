@@ -1,0 +1,3509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoCare — Protótipo</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #1a2a4a;
+      --bg-card:   #22345e;
+      --bg-light:  #2c4070;
+      --accent:    #4a9eff;
+      --accent2:   #6ab4ff;
+      --green:     #22c55e;
+      --green-dk:  #16a34a;
+      --yellow:    #f59e0b;
+      --red:       #ef4444;
+      --text:      #f0f6ff;
+      --muted:     #8fa8cc;
+      --border:    rgba(255,255,255,0.08);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV BAR ─────────────────────────────────────────────── */
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: rgba(26,42,74,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+
+    .nav-logo {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    .nav-logo span { color: var(--accent); }
+
+    /* top tabs — visíveis só em desktop */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { border-color: var(--accent); color: var(--accent2); }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── BOTTOM NAV — visível só em mobile ───────────────────── */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(26,42,74,0.97);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      z-index: 200;
+      padding: 6px 0 max(8px, env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-inner {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.2s;
+      min-width: 44px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bnav-btn svg { transition: stroke 0.2s; }
+    .bnav-btn.active { color: var(--accent); }
+    .bnav-btn.active svg { stroke: var(--accent); }
+
+    /* em mobile: esconde top tabs, mostra bottom nav e dá espaço */
+    @media (max-width: 640px) {
+      .nav-tabs { display: none; }
+      .bottom-nav { display: block; }
+      .screen.active > div { padding-bottom: 80px; }
+      .chat-wrap { height: calc(100vh - 57px - 68px); }
+    }
+
+    /* ── SCREENS ─────────────────────────────────────────────── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── SCREEN 1 — LOGIN ────────────────────────────────────── */
+    .login-wrap {
+      min-height: calc(100vh - 57px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(74,158,255,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(106,180,255,0.08) 0%, transparent 50%);
+    }
+
+    .login-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 44px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+    }
+
+    .login-header { text-align: center; margin-bottom: 36px; }
+    .login-logo { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
+    .login-logo span { color: var(--accent); }
+    .login-subtitle {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .login-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .login-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 28px; }
+
+    .field { margin-bottom: 18px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 7px;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input::placeholder { color: var(--muted); }
+    .field input:focus { border-color: var(--accent); }
+
+    .forgot {
+      display: block;
+      text-align: right;
+      font-size: 0.76rem;
+      color: var(--accent);
+      margin-top: -10px;
+      margin-bottom: 24px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-primary:hover { background: #3a8ef0; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .login-footer a { color: var(--accent); cursor: pointer; }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 22px 0;
+      color: var(--muted); font-size: 0.75rem;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── SCREEN 2 — PATIENT DASHBOARD ───────────────────────── */
+    .dashboard-wrap {
+      padding: 32px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .dash-header {
+      margin-bottom: 28px;
+    }
+
+    .dash-greeting {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-bottom: 2px;
+    }
+
+    .dash-name { font-size: 1.5rem; font-weight: 700; }
+
+    .dash-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) { .dash-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .card-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-label .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* infusion card */
+    .infusion-date {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent2);
+      line-height: 1;
+    }
+
+    .infusion-day {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+      margin-bottom: 14px;
+    }
+
+    .infusion-detail {
+      background: var(--bg-light);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .infusion-detail strong { color: var(--accent2); }
+
+    .badge-countdown {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(74,158,255,0.15);
+      border: 1px solid rgba(74,158,255,0.3);
+      color: var(--accent2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 14px;
+    }
+
+    /* meds card */
+    .med-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .med-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-light);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .med-info { display: flex; flex-direction: column; gap: 2px; }
+    .med-name { font-size: 0.88rem; font-weight: 600; }
+    .med-time { font-size: 0.73rem; color: var(--muted); }
+
+    .med-status {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    .med-status.done   { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    .med-status.pending { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+    .med-status.missed  { background: rgba(239,68,68,0.13); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+
+    /* doctor button */
+    .btn-doc {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Inter', sans-serif;
+      margin-top: 4px;
+    }
+
+    .btn-doc:hover { background: var(--green-dk); }
+    .btn-doc:active { transform: scale(0.98); }
+
+    .btn-doc svg { flex-shrink: 0; }
+
+    /* health summary */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    .stat-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    /* ── SCREEN 3 — CLINIC DASHBOARD ─────────────────────────── */
+    .clinic-wrap {
+      padding: 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .clinic-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .clinic-title { font-size: 1.4rem; font-weight: 700; }
+    .clinic-sub   { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    .clinic-actions { display: flex; gap: 10px; }
+
+    .btn-sm {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-sm.accent:hover { background: #3a8ef0; }
+
+    /* summary chips */
+    .summary-chips {
+      display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+
+    .chip {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.8rem;
+    }
+
+    .chip-count { font-size: 1.2rem; font-weight: 700; }
+    .chip-count.green { color: var(--green); }
+    .chip-count.yellow { color: var(--yellow); }
+    .chip-count.red   { color: var(--red); }
+    .chip-lbl { color: var(--muted); font-weight: 500; }
+
+    /* patient table */
+    .table-scroll {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .patient-table {
+      background: var(--bg-card);
+      border-radius: 16px;
+      overflow: hidden;
+      min-width: 680px;
+      width: 100%;
+    }
+
+    .table-head {
+      display: grid;
+      grid-template-columns: 2fr 2fr 1.6fr 1.3fr 90px;
+      padding: 12px 20px;
+      background: var(--bg-light);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .th {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+
+    .patient-row {
+      display: grid;
+      grid-template-columns: 2fr 2fr 1.6fr 1.3fr 90px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    .patient-row:last-child { border-bottom: none; }
+    .patient-row:hover { background: rgba(255,255,255,0.03); }
+
+    .p-name { font-weight: 600; font-size: 0.9rem; }
+    .p-id   { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+
+    .p-disease { font-size: 0.85rem; color: var(--muted); }
+
+    .p-next { font-size: 0.82rem; color: var(--text); }
+    .p-next-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .p-adherence { font-size: 0.82rem; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .status-pill::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-ok     { background: rgba(34,197,94,0.14);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+    .status-late   { background: rgba(245,158,11,0.14); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .status-crit   { background: rgba(239,68,68,0.13);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+    .p-action-btn {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+
+    .p-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* risco de abandono */
+    .risk-alert-card {
+      background: rgba(239,68,68,0.06);
+      border: 1px solid rgba(239,68,68,0.28);
+      border-left: 4px solid var(--red);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-top: 18px;
+    }
+
+    .risk-alert-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .risk-alert-icon {
+      width: 32px; height: 32px;
+      background: rgba(239,68,68,0.15);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .risk-alert-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f87171;
+    }
+
+    .risk-alert-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .risk-patient-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 13px 14px;
+      background: rgba(239,68,68,0.06);
+      border: 1px solid rgba(239,68,68,0.15);
+      border-radius: 11px;
+      margin-bottom: 8px;
+    }
+
+    .risk-patient-row:last-child { margin-bottom: 0; }
+
+    .risk-p-info { display: flex; align-items: center; gap: 12px; }
+
+    .risk-p-actions { display: flex; flex-direction: column; gap: 8px; }
+    .btn-contact { width: 100%; text-align: center; box-sizing: border-box; }
+
+    .risk-p-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .risk-p-avatar.crit   { background: rgba(239,68,68,0.2); color: #f87171; }
+    .risk-p-avatar.late   { background: rgba(245,158,11,0.2); color: #fbbf24; }
+
+    .risk-p-name  { font-size: 0.88rem; font-weight: 600; }
+    .risk-p-meta  { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .risk-p-days  {
+      font-size: 0.72rem; font-weight: 700;
+      padding: 3px 9px; border-radius: 20px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .risk-p-days.crit { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .risk-p-days.late { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+
+    .btn-contact {
+      background: transparent;
+      border: 1px solid rgba(239,68,68,0.45);
+      color: #f87171;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-contact:hover {
+      background: rgba(239,68,68,0.12);
+      border-color: #f87171;
+    }
+
+    .btn-contact.late {
+      border-color: rgba(245,158,11,0.45);
+      color: #fbbf24;
+    }
+
+    .btn-contact.late:hover {
+      background: rgba(245,158,11,0.1);
+      border-color: #fbbf24;
+    }
+
+    /* detail panel */
+    .detail-panel {
+      margin-top: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+    }
+
+    .detail-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .timeline { display: flex; flex-direction: column; gap: 10px; }
+
+    .tl-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.82rem;
+    }
+
+    .tl-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .tl-dot.green  { background: var(--green); }
+    .tl-dot.yellow { background: var(--yellow); }
+    .tl-dot.red    { background: var(--red); }
+
+    .tl-date { color: var(--muted); min-width: 90px; }
+    .tl-desc { color: var(--text); }
+
+    /* ── SCREEN 4 — DOCTOR DASHBOARD ────────────────────────── */
+    .doctor-wrap {
+      padding: 32px;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .doctor-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .doctor-title { font-size: 1.4rem; font-weight: 700; }
+    .doctor-sub   { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    /* KPI cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 700px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 16px 16px 0 0;
+    }
+
+    .kpi-card.blue::before   { background: var(--accent); }
+    .kpi-card.green::before  { background: var(--green); }
+    .kpi-card.yellow::before { background: var(--yellow); }
+    .kpi-card.red::before    { background: var(--red); }
+
+    .kpi-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .kpi-icon.blue   { background: rgba(74,158,255,0.15); }
+    .kpi-icon.green  { background: rgba(34,197,94,0.15); }
+    .kpi-icon.yellow { background: rgba(245,158,11,0.15); }
+    .kpi-icon.red    { background: rgba(239,68,68,0.13); }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .kpi-value.blue   { color: var(--accent2); }
+    .kpi-value.green  { color: #4ade80; }
+    .kpi-value.yellow { color: #fbbf24; }
+    .kpi-value.red    { color: #f87171; }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    .kpi-delta {
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .kpi-delta.up   { color: #4ade80; }
+    .kpi-delta.down { color: #f87171; }
+    .kpi-delta.flat { color: var(--muted); }
+
+    /* chart area */
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 680px) { .chart-row { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .chart-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .chart-subtitle {
+      font-size: 0.8rem;
+      color: var(--text);
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    /* bar chart */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      height: 160px;
+      padding-bottom: 0;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .bar-pct {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      transition: opacity 0.2s;
+      position: relative;
+      min-height: 4px;
+    }
+
+    .bar:hover { opacity: 0.85; }
+
+    .bar-month {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .bar-axis {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 0;
+    }
+
+    /* donut-like progress ring (CSS only) */
+    .risk-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .risk-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .risk-label {
+      font-size: 0.82rem;
+      color: var(--text);
+      min-width: 140px;
+    }
+
+    .risk-bar-wrap {
+      flex: 1;
+      background: var(--bg-light);
+      border-radius: 20px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .risk-bar-fill {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 0.6s ease;
+    }
+
+    .risk-pct {
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* alert cards */
+    .alert-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 680px) { .alert-grid { grid-template-columns: 1fr; } }
+
+    .alert-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .alert-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 1rem;
+    }
+
+    .alert-icon.yellow { background: rgba(245,158,11,0.15); }
+    .alert-icon.red    { background: rgba(239,68,68,0.13); }
+    .alert-icon.green  { background: rgba(34,197,94,0.15); }
+    .alert-icon.blue   { background: rgba(74,158,255,0.15); }
+
+    .alert-body { display: flex; flex-direction: column; gap: 2px; }
+    .alert-ttl  { font-size: 0.85rem; font-weight: 600; }
+    .alert-txt  { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+
+    /* ── SCREEN 5 — CADASTRO DE PACIENTE ────────────────────── */
+    .register-wrap {
+      min-height: calc(100vh - 57px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 20px;
+      background:
+        radial-gradient(ellipse at 75% 10%, rgba(74,158,255,0.10) 0%, transparent 55%),
+        radial-gradient(ellipse at 15% 80%, rgba(34,197,94,0.07) 0%, transparent 50%);
+    }
+
+    .register-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 44px 44px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+    }
+
+    .register-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .register-icon {
+      width: 42px; height: 42px;
+      background: rgba(74,158,255,0.15);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .register-title { font-size: 1.2rem; font-weight: 700; }
+    .register-sub   { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 20px;
+    }
+
+    .form-grid .field-full { grid-column: 1 / -1; }
+
+    .field select,
+    .field input[type="date"] {
+      width: 100%;
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    .field select:focus,
+    .field input[type="date"]:focus { border-color: var(--accent); }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 14px; top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--muted);
+      pointer-events: none;
+    }
+
+    .field select option { background: var(--bg-light); color: var(--text); }
+
+    .field input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.6) sepia(1) saturate(2) hue-rotate(185deg);
+      cursor: pointer;
+    }
+
+    .form-section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      margin: 22px 0 14px;
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .btn-register {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Inter', sans-serif;
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-register:hover  { background: #3a8ef0; }
+    .btn-register:active { transform: scale(0.98); }
+
+    .btn-cancel {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      font-family: 'Inter', sans-serif;
+      margin-top: 10px;
+    }
+
+    .btn-cancel:hover { border-color: var(--muted); color: var(--text); }
+
+    .form-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* success toast */
+    .toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--green);
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px 24px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      transition: transform 0.35s cubic-bezier(.22,1,.36,1);
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── SCREEN 7 — CHAT ─────────────────────────────────────── */
+    .chat-wrap {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 57px);
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* chat header */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .chat-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: rgba(74,158,255,0.15);
+      border: 2px solid rgba(74,158,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chat-contact { flex: 1; min-width: 0; }
+    .chat-contact-name { font-size: 0.92rem; font-weight: 700; }
+    .chat-contact-status {
+      font-size: 0.72rem;
+      color: #4ade80;
+      margin-top: 1px;
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    .chat-contact-status::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      display: inline-block;
+    }
+
+    .chat-header-actions { display: flex; gap: 8px; }
+
+    .chat-icon-btn {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chat-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* messages area */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background:
+        radial-gradient(ellipse at 10% 20%, rgba(74,158,255,0.05) 0%, transparent 50%),
+        radial-gradient(ellipse at 90% 80%, rgba(34,197,94,0.04) 0%, transparent 50%);
+    }
+
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* date separator */
+    .chat-date-sep {
+      text-align: center;
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 6px 0 10px;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .chat-date-sep::before,
+    .chat-date-sep::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* bubbles */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 82%;
+    }
+
+    .msg-row.doctor  { align-self: flex-start; }
+    .msg-row.patient { align-self: flex-end; flex-direction: row-reverse; }
+
+    .msg-pic {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+
+    .msg-pic.doctor-pic  { background: rgba(74,158,255,0.2); color: var(--accent2); }
+    .msg-pic.patient-pic { background: rgba(34,197,94,0.2);  color: #4ade80; }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      max-width: 100%;
+      position: relative;
+    }
+
+    .bubble.doctor {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.patient {
+      background: #2563eb;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble-meta {
+      font-size: 0.65rem;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .msg-row.doctor  .bubble-meta { color: var(--muted); justify-content: flex-start; padding-left: 2px; }
+    .msg-row.patient .bubble-meta { color: rgba(255,255,255,0.55); justify-content: flex-end; padding-right: 2px; }
+
+    .tick { opacity: 0.8; }
+
+    /* typing indicator */
+    .typing-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 4px 0;
+    }
+
+    .typing-bubble {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      padding: 10px 16px;
+      display: flex; gap: 4px; align-items: center;
+    }
+
+    .typing-bubble span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite;
+    }
+
+    .typing-bubble span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* input bar */
+    .chat-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 10px 16px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+      resize: none;
+      max-height: 100px;
+      line-height: 1.4;
+    }
+
+    .chat-input::placeholder { color: var(--muted); }
+    .chat-input:focus { border-color: var(--accent); }
+
+    .chat-send-btn {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .chat-send-btn:hover  { background: #3a8ef0; }
+    .chat-send-btn:active { transform: scale(0.92); }
+
+    /* ── SCREEN 6 — PERFIL DO PACIENTE ──────────────────────── */
+    .profile-wrap {
+      padding: 24px 20px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .profile-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: 24px;
+      transition: color 0.2s;
+      background: none;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      padding: 0;
+    }
+    .profile-back:hover { color: var(--accent); }
+
+    .profile-hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent) 0%, #a78bfa 100%);
+    }
+
+    .avatar {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: var(--bg-light);
+      border: 3px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 2rem;
+      color: var(--muted);
+      overflow: hidden;
+    }
+
+    .avatar svg { opacity: 0.5; }
+
+    .profile-info { flex: 1 1 180px; min-width: 0; }
+
+    .profile-doctor {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 500px) {
+      .profile-doctor { text-align: left; width: 100%; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+    }
+
+    .profile-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .profile-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .ptag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .ptag .dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 400px) { .profile-stats { gap: 8px; } }
+
+    .pstat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .pstat-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .pstat-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    /* medication card */
+    .med-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .med-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .med-card-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+
+    .med-card-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) { .med-card-body { grid-template-columns: 1fr 1fr; } }
+
+    .med-field-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .med-field-val { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+
+    /* infusion history */
+    .history-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-light);
+    }
+
+    .history-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+
+    .infusion-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    .inf-body { flex: 1; min-width: 0; }
+
+    .inf-drug { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+
+    .infusion-row:last-child { border-bottom: none; }
+    .infusion-row:hover { background: rgba(255,255,255,0.025); }
+
+    .inf-num {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: var(--bg-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .inf-date-main { font-size: 0.88rem; font-weight: 600; }
+    .inf-date-sub  { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .inf-drug { font-size: 0.8rem; color: var(--muted); }
+
+    .inf-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .inf-badge::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .inf-ok     { background: rgba(34,197,94,0.14);  color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    .inf-cancel { background: rgba(239,68,68,0.13);  color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+    .inf-resched{ background: rgba(245,158,11,0.14); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+
+    .btn-schedule {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-schedule:hover  { background: #3a8ef0; }
+    .btn-schedule:active { transform: scale(0.98); }
+
+    /* ── CHAT DUAL-VIEW ──────────────────────────────────────── */
+    #screen-chat.active {
+      display: flex; flex-direction: column;
+      height: calc(100vh - 57px);
+    }
+    @media (max-width: 640px) {
+      #screen-chat.active { height: calc(100vh - 57px - 68px); }
+    }
+    .chat-view-toggle {
+      display: flex; gap: 8px; padding: 10px 16px;
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .cvt-btn {
+      flex: 1; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px; transition: all 0.2s;
+    }
+    .cvt-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #chat-patient-view { height: auto; flex: 1; min-height: 0; }
+
+    /* doctor list view */
+    .chat-doctor-view {
+      flex: 1; min-height: 0; display: flex;
+      flex-direction: column; overflow: hidden;
+    }
+    .chat-filter-bar {
+      display: flex; gap: 8px; padding: 12px 16px;
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .cfilter {
+      padding: 6px 15px; border-radius: 20px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.18s;
+    }
+    .cfilter.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .conv-list { flex: 1; overflow-y: auto; }
+    .conv-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .conv-item:active { background: rgba(255,255,255,0.04); }
+    .conv-av {
+      width: 46px; height: 46px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 800; flex-shrink: 0;
+      background: var(--bg-light);
+    }
+    .conv-body { flex: 1; min-width: 0; }
+    .conv-top  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+    .conv-name { font-size: 0.88rem; font-weight: 700; }
+    .conv-time { font-size: 0.7rem; color: var(--muted); flex-shrink: 0; margin-left: 8px; }
+    .conv-bottom { display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+    .conv-sub  { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+    .conv-last {
+      font-size: 0.78rem; color: var(--muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      flex: 1; min-width: 0;
+    }
+    .conv-last.bold { color: var(--text); font-weight: 600; }
+    .conv-badge-count {
+      min-width: 19px; height: 19px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      font-size: 0.64rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 5px; flex-shrink: 0;
+    }
+    .conv-badge-urgent {
+      font-size: 0.6rem; font-weight: 800; letter-spacing: 0.04em;
+      padding: 2px 6px; border-radius: 4px;
+      background: rgba(239,68,68,0.18); color: #f87171;
+      border: 1px solid rgba(239,68,68,0.35); flex-shrink: 0;
+    }
+    /* doctor convo view */
+    .chat-convo-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .chat-back-btn {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--bg-light); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--muted); flex-shrink: 0;
+    }
+
+    /* ── CADASTRO DE CLÍNICA ─────────────────────────────────── */
+    .clinreg-wrap { max-width: 560px; margin: 0 auto; padding: 28px 18px 100px; }
+    .clinreg-header { margin-bottom: 28px; }
+    .clinreg-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .clinreg-sub   { font-size: 0.85rem; color: var(--muted); }
+
+    .clinreg-section { margin-bottom: 24px; }
+    .clinreg-section-label {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 14px;
+    }
+    .clinreg-field { margin-bottom: 16px; }
+    .clinreg-field label {
+      display: block; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 7px;
+    }
+    .clinreg-field input, .clinreg-field select {
+      width: 100%; background: var(--bg-light);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 0.88rem; padding: 11px 14px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .clinreg-field input:focus, .clinreg-field select:focus { border-color: var(--accent); }
+    .clinreg-field input::placeholder { color: var(--muted); }
+
+    .spec-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .spec-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-light); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px;
+      font-size: 0.8rem; cursor: pointer; transition: all 0.18s;
+      user-select: none;
+    }
+    .spec-chip input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+    .spec-chip:has(input:checked) { border-color: var(--accent); background: rgba(74,158,255,0.1); color: var(--accent2); }
+
+    .btn-solicitar {
+      width: 100%; padding: 14px; background: var(--accent);
+      border: none; border-radius: 12px; color: #fff;
+      font-family: 'Inter', sans-serif; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: background 0.2s; margin-top: 8px;
+    }
+    .btn-solicitar:hover { background: #3a8ef0; }
+
+    .clinreg-success {
+      display: none; text-align: center; padding: 40px 24px;
+    }
+    .clinreg-success.show { display: block; }
+    .clinreg-form.hidden { display: none; }
+    .success-icon {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(34,197,94,0.15); border: 2px solid rgba(34,197,94,0.35);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+    }
+    .success-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 8px; }
+    .success-sub { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── RELATÓRIO PHARMA ─────────────────────────────────────── */
+    .pharma-wrap { max-width: 680px; margin: 0 auto; padding: 28px 18px 100px; }
+    .pharma-header { margin-bottom: 24px; }
+    .pharma-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .pharma-sub   { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .pharma-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-pharma {
+      display: flex; align-items: center; gap: 7px;
+      padding: 9px 16px; border-radius: 10px; font-size: 0.82rem;
+      font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-pharma.primary { background: var(--accent); border: none; color: #fff; }
+    .btn-pharma.primary:hover { background: #3a8ef0; }
+    .btn-pharma.secondary { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-pharma.secondary:hover { border-color: var(--accent); color: var(--accent2); }
+
+    .pharma-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .pharma-kpi {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
+    }
+    .pharma-kpi-icon { font-size: 1.1rem; margin-bottom: 8px; }
+    .pharma-kpi-val  { font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .pharma-kpi-label{ font-size: 0.73rem; color: var(--muted); line-height: 1.3; }
+    .pharma-kpi-delta{ font-size: 0.72rem; font-weight: 600; margin-top: 5px; }
+    .delta-up   { color: var(--green); }
+    .delta-down { color: var(--red); }
+
+    .pharma-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    }
+    .pharma-card-title {
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 18px;
+    }
+
+    .pharma-bar-wrap { display: flex; align-items: flex-end; gap: 10px; height: 100px; }
+    .pharma-bar-col  { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; }
+    .pharma-bar-pct  { font-size: 0.7rem; font-weight: 700; color: var(--text); }
+    .pharma-bar-fill { width: 100%; border-radius: 6px 6px 0 0; }
+    .pharma-bar-name { font-size: 0.62rem; color: var(--muted); text-align: center; line-height: 1.2; margin-top: 3px; }
+
+    .abandono-list { display: flex; flex-direction: column; gap: 12px; }
+    .abandono-row  { display: flex; align-items: center; gap: 12px; }
+    .abandono-disease{ flex: 1; font-size: 0.82rem; font-weight: 500; }
+    .abandono-bar-bg {
+      flex: 2; height: 8px; background: rgba(255,255,255,0.07);
+      border-radius: 99px; overflow: hidden;
+    }
+    .abandono-bar-fill { height: 100%; border-radius: 99px; }
+    .abandono-pct { font-size: 0.78rem; font-weight: 700; min-width: 32px; text-align: right; }
+
+    .bio-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .bio-table th {
+      text-align: left; font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      color: var(--muted); padding: 0 0 10px; border-bottom: 1px solid var(--border);
+    }
+    .bio-table td {
+      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+    .bio-table tr:last-child td { border-bottom: none; }
+    .bio-badge {
+      display: inline-block; font-size: 0.67rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px;
+    }
+    .bio-best { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    .bio-mid  { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+    .bio-low  { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+    .pharma-disclaimer {
+      font-size: 0.71rem; color: var(--muted); text-align: center;
+      margin-top: 12px; line-height: 1.5;
+    }
+
+    /* ── MODAL DE RISCO ───────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(10,20,40,0.78); backdrop-filter: blur(4px);
+      z-index: 500; align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: var(--bg-card); border-radius: 20px 20px 0 0;
+      width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto;
+      padding: 0 0 32px;
+      animation: slideUp 0.28s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .modal-handle {
+      width: 38px; height: 4px; border-radius: 99px;
+      background: rgba(255,255,255,0.15); margin: 12px auto 0;
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-patient-row { display: flex; align-items: center; gap: 12px; }
+    .modal-av {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 800; flex-shrink: 0;
+    }
+    .modal-av.crit { background: rgba(239,68,68,0.2); color: #f87171; }
+    .modal-av.late { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .modal-p-name  { font-size: 0.95rem; font-weight: 700; }
+    .modal-p-meta  { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .modal-close {
+      background: rgba(255,255,255,0.07); border: none; border-radius: 50%;
+      width: 30px; height: 30px; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; color: var(--muted);
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .modal-body { padding: 18px 20px; }
+
+    .modal-section-title {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--muted); margin-bottom: 12px;
+    }
+    .risk-history { display: flex; flex-direction: column; gap: 0; margin-bottom: 20px; }
+    .rh-item {
+      display: flex; gap: 12px; position: relative; padding-bottom: 14px;
+    }
+    .rh-item:last-child { padding-bottom: 0; }
+    .rh-line-wrap { display: flex; flex-direction: column; align-items: center; }
+    .rh-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+    .rh-line { width: 2px; flex: 1; background: rgba(255,255,255,0.08); margin-top: 4px; }
+    .rh-item:last-child .rh-line { display: none; }
+    .rh-date  { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+    .rh-desc  { font-size: 0.82rem; }
+
+    .action-form { margin-bottom: 20px; }
+    .action-type-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+    .action-type-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 10px 6px; background: var(--bg-light);
+      border: 2px solid transparent; border-radius: 10px;
+      cursor: pointer; font-size: 0.75rem; font-weight: 600;
+      color: var(--muted); transition: all 0.18s; font-family: 'Inter', sans-serif;
+    }
+    .action-type-btn.selected { border-color: var(--accent); color: var(--accent2); background: rgba(74,158,255,0.1); }
+    .action-type-btn svg { transition: stroke 0.18s; }
+    .action-type-btn.selected svg { stroke: var(--accent); }
+
+    .action-notes {
+      width: 100%; background: var(--bg-light); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 0.84rem; padding: 11px 14px; resize: none; outline: none;
+      transition: border-color 0.2s; min-height: 70px;
+    }
+    .action-notes:focus { border-color: var(--accent); }
+    .action-notes::placeholder { color: var(--muted); }
+
+    .btn-contatado {
+      width: 100%; padding: 13px; background: var(--green);
+      border: none; border-radius: 12px; color: #fff;
+      font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: background 0.2s; display: flex;
+      align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-contatado:hover { background: var(--green-dk); }
+
+    .prev-actions { margin-top: 22px; }
+    .prev-action-item {
+      display: flex; gap: 10px; padding: 11px 12px;
+      background: var(--bg-light); border-radius: 10px; margin-bottom: 8px;
+    }
+    .prev-action-icon { flex-shrink: 0; margin-top: 1px; }
+    .prev-action-date { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+    .prev-action-desc { font-size: 0.82rem; }
+    .prev-action-by   { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+    .modal-contatado-banner {
+      display: none; background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.3); border-radius: 12px;
+      padding: 14px 16px; margin-top: 12px;
+      font-size: 0.84rem; font-weight: 600; color: #4ade80;
+      align-items: center; gap: 10px;
+    }
+    .modal-contatado-banner.show { display: flex; }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ──────────────────────────────────────────────────── -->
+<nav class="nav">
+  <div class="nav-logo">Auto<span>Care</span></div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="show('login')">① Login</button>
+    <button class="tab-btn" onclick="show('patient')">② Paciente</button>
+    <button class="tab-btn" onclick="show('chat')">③ Chat</button>
+    <button class="tab-btn" onclick="show('profile')">④ Perfil</button>
+    <button class="tab-btn" onclick="show('clinreg')">⑤ Cad. Clínica</button>
+    <button class="tab-btn" onclick="show('clinic')">⑥ Clínica</button>
+    <button class="tab-btn" onclick="show('register')">⑦ Cadastro</button>
+    <button class="tab-btn" onclick="show('chatdoc')">⑧ Chat Clínica</button>
+    <button class="tab-btn" onclick="show('doctor')">⑨ Médico</button>
+    <button class="tab-btn" onclick="show('pharma')">⑩ Pharma</button>
+  </div>
+</nav>
+
+<!-- ── BOTTOM NAV (mobile) ───────────────────────────────── -->
+<div class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="bnav-btn" onclick="show('login')" id="bnav-login">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Login
+    </button>
+    <button class="bnav-btn active" onclick="show('patient')" id="bnav-patient">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Paciente
+    </button>
+    <button class="bnav-btn" onclick="show('clinic')" id="bnav-clinic">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Clínica
+    </button>
+    <button class="bnav-btn" onclick="show('doctor')" id="bnav-doctor">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Médico
+    </button>
+    <button class="bnav-btn" onclick="show('profile')" id="bnav-profile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Perfil
+    </button>
+    <button class="bnav-btn" onclick="show('chat')" id="bnav-chat">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Chat
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 1 — LOGIN
+════════════════════════════════════════════════════════════ -->
+<div id="screen-login" class="screen active">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">Auto<span>Care</span></div>
+        <div class="login-subtitle">Plataforma de suporte ao paciente autoimune</div>
+      </div>
+
+      <div class="login-title">Bem-vindo de volta</div>
+      <div class="login-desc">Acesse sua conta de paciente</div>
+
+      <div class="field">
+        <label>E-mail</label>
+        <input type="email" placeholder="seu@email.com" value="marina.santos@email.com" />
+      </div>
+
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" placeholder="••••••••" value="••••••••" />
+      </div>
+
+      <a class="forgot">Esqueci minha senha</a>
+
+      <button class="btn-primary" onclick="show('patient')">Entrar na conta</button>
+
+      <div class="divider">ou</div>
+
+      <button class="btn-primary" style="background:var(--bg-light); border:1px solid var(--border); color:var(--text);">
+        Acessar com código da clínica
+      </button>
+
+      <div class="login-footer">
+        Novo paciente? <a onclick="show('patient')">Criar conta</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 2 — PAINEL DO PACIENTE
+════════════════════════════════════════════════════════════ -->
+<div id="screen-patient" class="screen">
+  <div class="dashboard-wrap">
+
+    <div class="dash-header">
+      <div class="dash-greeting">Bom dia,</div>
+      <div class="dash-name">Marina Santos 👋</div>
+      <div class="dash-date">Quinta-feira, 8 de maio de 2026</div>
+    </div>
+
+    <div class="dash-grid">
+
+      <!-- Próxima infusão -->
+      <div class="card">
+        <div class="card-label"><span class="dot"></span>Próxima Infusão</div>
+        <div class="infusion-date">15 Mai</div>
+        <div class="infusion-day">Quinta-feira · 09h00</div>
+        <div class="infusion-detail">
+          <strong>Medicamento:</strong> Tocilizumabe 8 mg/kg<br>
+          <strong>Local:</strong> Clínica Reumato SP — Sala 3<br>
+          <strong>Duração:</strong> aproximadamente 2h
+        </div>
+        <div class="badge-countdown">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Em 7 dias
+        </div>
+      </div>
+
+      <!-- Medicações do dia -->
+      <div class="card">
+        <div class="card-label"><span class="dot" style="background:#f59e0b"></span>Medicações de Hoje</div>
+        <div class="med-list">
+          <div class="med-item">
+            <div class="med-info">
+              <div class="med-name">Metotrexato 15 mg</div>
+              <div class="med-time">07h00 — com café da manhã</div>
+            </div>
+            <div class="med-status done">Tomado</div>
+          </div>
+          <div class="med-item">
+            <div class="med-info">
+              <div class="med-name">Ácido Fólico 5 mg</div>
+              <div class="med-time">07h00 — com café da manhã</div>
+            </div>
+            <div class="med-status done">Tomado</div>
+          </div>
+          <div class="med-item">
+            <div class="med-info">
+              <div class="med-name">Hidroxicloroquina 400 mg</div>
+              <div class="med-time">12h00 — com almoço</div>
+            </div>
+            <div class="med-status pending">Pendente</div>
+          </div>
+          <div class="med-item">
+            <div class="med-info">
+              <div class="med-name">Prednisona 5 mg</div>
+              <div class="med-time">20h00 — com jantar</div>
+            </div>
+            <div class="med-status pending">Pendente</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Falar com médico -->
+    <button class="btn-doc" onclick="show('chat')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Falar com médico agora
+    </button>
+
+    <!-- Resumo de saúde -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val">92%</div>
+        <div class="stat-lbl">Adesão este mês</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">3</div>
+        <div class="stat-lbl">Infusões realizadas</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#4ade80">Estável</div>
+        <div class="stat-lbl">Condição geral</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 3 — PAINEL DA CLÍNICA
+════════════════════════════════════════════════════════════ -->
+<div id="screen-clinic" class="screen">
+  <div class="clinic-wrap">
+
+    <div class="clinic-header">
+      <div>
+        <div class="clinic-title">Painel da Clínica</div>
+        <div class="clinic-sub">Clínica Reumato SP · Dra. Ana Carvalho · 8 mai 2026</div>
+      </div>
+      <div class="clinic-actions">
+        <button class="btn-sm">Exportar</button>
+        <button class="btn-sm accent">+ Novo paciente</button>
+      </div>
+    </div>
+
+    <!-- Chips resumo -->
+    <div class="summary-chips">
+      <div class="chip">
+        <div class="chip-count green">1</div>
+        <div class="chip-lbl">Em dia</div>
+      </div>
+      <div class="chip">
+        <div class="chip-count yellow">1</div>
+        <div class="chip-lbl">Atrasado</div>
+      </div>
+      <div class="chip">
+        <div class="chip-count red">1</div>
+        <div class="chip-lbl">Crítico</div>
+      </div>
+      <div class="chip">
+        <div class="chip-count" style="color:var(--accent2)">3</div>
+        <div class="chip-lbl">Total de pacientes</div>
+      </div>
+    </div>
+
+    <!-- Tabela de pacientes -->
+    <div class="table-scroll"><div class="patient-table">
+      <div class="table-head">
+        <div class="th">Paciente</div>
+        <div class="th">Doença</div>
+        <div class="th">Próxima infusão</div>
+        <div class="th">Adesão</div>
+        <div class="th">Ação</div>
+      </div>
+
+      <!-- Paciente 1 — Em dia -->
+      <div class="patient-row">
+        <div>
+          <div class="p-name">Marina Santos</div>
+          <div class="p-id">Paciente #0041 · 34 anos</div>
+        </div>
+        <div class="p-disease">Artrite Reumatoide</div>
+        <div>
+          <div class="p-next">15 Mai — 09h00</div>
+          <div class="p-next-sub">Tocilizumabe 8 mg/kg</div>
+        </div>
+        <div>
+          <div class="status-pill status-ok">Em dia</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">92% este mês</div>
+        </div>
+        <div>
+          <button class="p-action-btn">Ver perfil</button>
+        </div>
+      </div>
+
+      <!-- Paciente 2 — Atrasado -->
+      <div class="patient-row">
+        <div>
+          <div class="p-name">Carlos Menezes</div>
+          <div class="p-id">Paciente #0038 · 51 anos</div>
+        </div>
+        <div class="p-disease">Lúpus Eritematoso</div>
+        <div>
+          <div class="p-next" style="color:#fbbf24">Vencida — 02 Mai</div>
+          <div class="p-next-sub">Belimumabe 10 mg/kg</div>
+        </div>
+        <div>
+          <div class="status-pill status-late">Atrasado</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">68% este mês</div>
+        </div>
+        <div>
+          <button class="p-action-btn">Ver perfil</button>
+        </div>
+      </div>
+
+      <!-- Paciente 3 — Crítico -->
+      <div class="patient-row">
+        <div>
+          <div class="p-name">Fernanda Rocha</div>
+          <div class="p-id">Paciente #0027 · 46 anos</div>
+        </div>
+        <div class="p-disease">Esclerose Múltipla</div>
+        <div>
+          <div class="p-next" style="color:#f87171">Vencida — 18 Abr</div>
+          <div class="p-next-sub">Natalizumabe 300 mg</div>
+        </div>
+        <div>
+          <div class="status-pill status-crit">Crítico</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">31% este mês</div>
+        </div>
+        <div>
+          <button class="p-action-btn" style="border-color:rgba(239,68,68,0.4);color:#f87171;">Contatar</button>
+        </div>
+      </div>
+    </div></div>
+
+    <!-- Alerta: risco de abandono -->
+    <div class="risk-alert-card">
+      <div class="risk-alert-header">
+        <div class="risk-alert-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div>
+          <div class="risk-alert-title">Pacientes em risco de abandono</div>
+          <div class="risk-alert-sub">2 pacientes precisam de contato urgente</div>
+        </div>
+      </div>
+
+      <div class="risk-patient-row">
+        <div class="risk-p-info">
+          <div class="risk-p-avatar crit">FR</div>
+          <div>
+            <div class="risk-p-name">Fernanda Rocha</div>
+            <div class="risk-p-meta">Esclerose Múltipla · Natalizumabe vencido há 23 dias</div>
+          </div>
+        </div>
+        <div class="risk-p-actions">
+          <span class="risk-p-days crit">23 dias sem contato</span>
+          <button class="btn-contact" onclick="openRiskModal('fernanda')">Entrar em contato</button>
+        </div>
+      </div>
+
+      <div class="risk-patient-row">
+        <div class="risk-p-info">
+          <div class="risk-p-avatar late">CM</div>
+          <div>
+            <div class="risk-p-name">Carlos Menezes</div>
+            <div class="risk-p-meta">Lúpus Eritematoso · Belimumabe em atraso há 9 dias</div>
+          </div>
+        </div>
+        <div class="risk-p-actions">
+          <span class="risk-p-days late">9 dias em atraso</span>
+          <button class="btn-contact late" onclick="openRiskModal('carlos')">Entrar em contato</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histórico recente -->
+    <div class="detail-panel">
+      <div class="detail-title">Atividade Recente</div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot green"></div>
+          <div class="tl-date">Hoje 09:14</div>
+          <div class="tl-desc">Marina Santos confirmou medicação de Metotrexato 15 mg</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot yellow"></div>
+          <div class="tl-date">Ontem 14:30</div>
+          <div class="tl-desc">Carlos Menezes não respondeu ao lembrete de infusão — enviar novo aviso</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot red"></div>
+          <div class="tl-date">07 Mai 08:00</div>
+          <div class="tl-desc">Fernanda Rocha está há 20 dias sem registro de medicação — atenção clínica necessária</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot green"></div>
+          <div class="tl-date">06 Mai 11:45</div>
+          <div class="tl-desc">Marina Santos realizou infusão agendada com sucesso</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 4 — DASHBOARD DO MÉDICO
+════════════════════════════════════════════════════════════ -->
+<div id="screen-doctor" class="screen">
+  <div class="doctor-wrap">
+
+    <div class="doctor-header">
+      <div>
+        <div class="doctor-title">Dashboard Médico</div>
+        <div class="doctor-sub">Dr. Rafael Lima · CRM-SP 54321 · 8 mai 2026</div>
+      </div>
+      <div class="clinic-actions">
+        <button class="btn-sm">Relatório PDF</button>
+        <button class="btn-sm accent">Agendar consulta</button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-icon blue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="2.2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="kpi-value blue">24</div>
+        <div class="kpi-label">Pacientes ativos</div>
+        <div class="kpi-delta up">↑ 2 novos este mês</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-icon green">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div class="kpi-value green">17</div>
+        <div class="kpi-label">Adesão em dia</div>
+        <div class="kpi-delta flat">71% da carteira</div>
+      </div>
+
+      <div class="kpi-card yellow">
+        <div class="kpi-icon yellow">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="kpi-value yellow">5</div>
+        <div class="kpi-label">Em risco de abandono</div>
+        <div class="kpi-delta down">↑ 1 desde semana passada</div>
+      </div>
+
+      <div class="kpi-card red">
+        <div class="kpi-icon red">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        </div>
+        <div class="kpi-value red">2</div>
+        <div class="kpi-label">Críticos — intervenção urgente</div>
+        <div class="kpi-delta down">Requer contato hoje</div>
+      </div>
+    </div>
+
+    <!-- Gráfico + breakdown -->
+    <div class="chart-row">
+
+      <!-- Gráfico de barras — adesão 6 meses -->
+      <div class="chart-card">
+        <div class="chart-title">Adesão ao tratamento</div>
+        <div class="chart-subtitle">Média mensal dos últimos 6 meses (%)</div>
+
+        <div class="bar-chart" id="barChart">
+          <!-- barras geradas pelo JS abaixo -->
+        </div>
+        <div class="bar-axis" style="margin-top:0"></div>
+      </div>
+
+      <!-- Breakdown por risco -->
+      <div class="chart-card">
+        <div class="chart-title">Distribuição por adesão</div>
+        <div class="chart-subtitle">Percentual da carteira ativa</div>
+
+        <div class="risk-breakdown">
+          <div class="risk-row">
+            <div class="risk-label">Em dia (≥ 80%)</div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-fill" style="width:71%;background:var(--green)"></div>
+            </div>
+            <div class="risk-pct" style="color:#4ade80">71%</div>
+          </div>
+          <div class="risk-row">
+            <div class="risk-label">Atenção (60–79%)</div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-fill" style="width:21%;background:var(--accent)"></div>
+            </div>
+            <div class="risk-pct" style="color:var(--accent2)">21%</div>
+          </div>
+          <div class="risk-row">
+            <div class="risk-label">Em risco (40–59%)</div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-fill" style="width:13%;background:var(--yellow)"></div>
+            </div>
+            <div class="risk-pct" style="color:#fbbf24">13%</div>
+          </div>
+          <div class="risk-row">
+            <div class="risk-label">Crítico (< 40%)</div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-fill" style="width:8%;background:var(--red)"></div>
+            </div>
+            <div class="risk-pct" style="color:#f87171">8%</div>
+          </div>
+        </div>
+
+        <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border)">
+          <div class="chart-title" style="margin-bottom:10px">Taxa de retenção acumulada</div>
+          <div style="display:flex;align-items:baseline;gap:8px">
+            <span style="font-size:2.2rem;font-weight:800;color:var(--accent2)">88%</span>
+            <span style="font-size:0.8rem;color:var(--muted)">pacientes mantêm tratamento após 12 meses</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alertas e ações -->
+    <div class="detail-title" style="margin-bottom:12px">Alertas e ações pendentes</div>
+    <div class="alert-grid">
+      <div class="alert-card">
+        <div class="alert-icon red">🚨</div>
+        <div class="alert-body">
+          <div class="alert-ttl">Fernanda Rocha — 20 dias sem registro</div>
+          <div class="alert-txt">Esclerose Múltipla · Natalizumabe vencido há 20 dias. Ligar para paciente hoje.</div>
+        </div>
+      </div>
+      <div class="alert-card">
+        <div class="alert-icon yellow">⚠️</div>
+        <div class="alert-body">
+          <div class="alert-ttl">Carlos Menezes — infusão vencida</div>
+          <div class="alert-txt">Lúpus · Belimumabe em atraso há 6 dias. Reagendar com urgência.</div>
+        </div>
+      </div>
+      <div class="alert-card">
+        <div class="alert-icon yellow">📋</div>
+        <div class="alert-body">
+          <div class="alert-ttl">3 pacientes sem check-in esta semana</div>
+          <div class="alert-txt">Augusto Silva, Renata Costa, Pedro Nunes não registraram medicação desde segunda.</div>
+        </div>
+      </div>
+      <div class="alert-card">
+        <div class="alert-icon green">✅</div>
+        <div class="alert-body">
+          <div class="alert-ttl">Próximas infusões confirmadas</div>
+          <div class="alert-txt">7 pacientes confirmaram presença nas infusões da próxima semana. Nenhuma pendência.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 5 — CADASTRO DE PACIENTE
+════════════════════════════════════════════════════════════ -->
+<div id="screen-register" class="screen">
+  <div class="register-wrap">
+    <div class="register-card">
+
+      <div class="register-header">
+        <div class="register-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="2.2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        </div>
+        <div>
+          <div class="register-title">Cadastrar novo paciente</div>
+          <div class="register-sub">Preencha os dados clínicos do paciente</div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+
+        <!-- Seção: Dados pessoais -->
+        <div class="form-section-label" style="grid-column:1/-1">Dados pessoais</div>
+
+        <div class="field field-full">
+          <label>Nome completo</label>
+          <input type="text" placeholder="Ex.: João Silva Pereira" />
+        </div>
+
+        <div class="field">
+          <label>Data de nascimento</label>
+          <input type="date" />
+        </div>
+
+        <div class="field" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <!-- spacer intencional — próximo campo ocupa só metade -->
+        </div>
+
+        <!-- Seção: Dados clínicos -->
+        <div class="form-section-label" style="grid-column:1/-1">Dados clínicos</div>
+
+        <div class="field field-full">
+          <label>Doença autoimune</label>
+          <div class="select-wrap">
+            <select id="doenca">
+              <option value="" disabled selected>Selecione a doença</option>
+              <option>Artrite Reumatoide</option>
+              <option>Lúpus Eritematoso Sistêmico</option>
+              <option>Psoríase</option>
+              <option>Doença de Crohn</option>
+              <option>Espondilite Anquilosante</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <label>Medicamento em uso</label>
+          <input type="text" placeholder="Ex.: Tocilizumabe 8 mg/kg IV" />
+          <div class="form-hint">Inclua nome, dose e via de administração</div>
+        </div>
+
+        <!-- Seção: Agendamento -->
+        <div class="form-section-label" style="grid-column:1/-1">Agendamento</div>
+
+        <div class="field">
+          <label>Data da próxima infusão</label>
+          <input type="date" id="dataInfusao" />
+        </div>
+
+        <div class="field">
+          <label>Horário</label>
+          <input type="time" style="
+            width:100%;background:var(--bg-light);border:1px solid var(--border);
+            border-radius:10px;padding:12px 16px;color:var(--text);
+            font-size:0.92rem;font-family:'Inter',sans-serif;outline:none;
+            transition:border-color 0.2s;
+            color-scheme: dark;
+          " value="09:00" />
+        </div>
+
+      </div><!-- /form-grid -->
+
+      <button class="btn-register" onclick="cadastrar()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Cadastrar paciente
+      </button>
+
+      <button class="btn-cancel" onclick="show('clinic')">Cancelar e voltar</button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 7 — CHAT PACIENTE ↔ MÉDICO
+════════════════════════════════════════════════════════════ -->
+<!-- ══════════════════════════════════════════════════════════
+     TELA 3 — CHAT DO PACIENTE
+════════════════════════════════════════════════════════════ -->
+<div id="screen-chat" class="screen">
+  <div class="chat-wrap">
+    <div class="chat-header">
+      <div class="chat-avatar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div class="chat-contact">
+        <div class="chat-contact-name">Dr. Rafael Lima</div>
+        <div class="chat-contact-status">Online agora</div>
+      </div>
+      <div class="chat-header-actions">
+        <div class="chat-icon-btn" title="Videochamada">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        </div>
+        <div class="chat-icon-btn" title="Informações">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-date-sep">Hoje · 8 de maio de 2026</div>
+      <div class="msg-row doctor">
+        <div class="msg-pic doctor-pic">RL</div>
+        <div>
+          <div class="bubble doctor">Bom dia, Marina! Sua próxima infusão está agendada para <strong>15 de maio às 09h00</strong>. Confirma sua presença?</div>
+          <div class="bubble-meta">09:02</div>
+        </div>
+      </div>
+      <div class="msg-row patient">
+        <div class="msg-pic patient-pic">MS</div>
+        <div>
+          <div class="bubble patient">Bom dia, Dr. Rafael! Sim, confirmo. Mas seria possível chegar às 09h30 em vez de 09h00? Tenho um compromisso cedo.</div>
+          <div class="bubble-meta">09:14 <svg class="tick" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+      </div>
+      <div class="msg-row doctor">
+        <div class="msg-pic doctor-pic">RL</div>
+        <div>
+          <div class="bubble doctor">Sem problema! Vou ajustar o horário para <strong>09h30</strong>. Só lembro que antes da infusão você precisa fazer o exame de sangue. Já está agendado?</div>
+          <div class="bubble-meta">09:17</div>
+        </div>
+      </div>
+      <div class="msg-row patient">
+        <div class="msg-pic patient-pic">MS</div>
+        <div>
+          <div class="bubble patient">Ainda não agendei. Vou fazer na sexta-feira aqui perto de casa. Preciso estar em jejum?</div>
+          <div class="bubble-meta">09:21 <svg class="tick" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+      </div>
+      <div class="msg-row doctor">
+        <div class="msg-pic doctor-pic">RL</div>
+        <div>
+          <div class="bubble doctor">Sim, <strong>4 horas de jejum</strong> são suficientes. Traga o resultado no dia da infusão. Qualquer dúvida me chame aqui. Até lá, Marina! 😊</div>
+          <div class="bubble-meta">09:23</div>
+        </div>
+      </div>
+      <div class="typing-row" id="typingIndicator" style="display:none">
+        <div class="msg-pic doctor-pic" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:700;background:rgba(74,158,255,0.2);color:var(--accent2);flex-shrink:0">RL</div>
+        <div class="typing-bubble"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <div class="chat-input-bar">
+      <textarea class="chat-input" id="chatInput" rows="1" placeholder="Digite uma mensagem…" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+      <button class="chat-send-btn" onclick="sendMessage()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 8 — MENSAGENS DA CLÍNICA (visão médico)
+════════════════════════════════════════════════════════════ -->
+<div id="screen-chatdoc" class="screen">
+  <div class="chat-doctor-view" style="height:calc(100vh - 57px)">
+
+    <!-- Lista de conversas -->
+    <div class="chat-doctor-view" id="chat-doc-list">
+      <div class="chat-filter-bar">
+        <button class="cfilter active" id="cf-all"    onclick="setChatFilter('all')">Todas</button>
+        <button class="cfilter"        id="cf-unread" onclick="setChatFilter('unread')">Não lidas</button>
+        <button class="cfilter"        id="cf-urgent" onclick="setChatFilter('urgent')">Urgentes</button>
+      </div>
+      <div class="conv-list" id="convList"></div>
+    </div>
+
+    <!-- Conversa individual -->
+    <div class="chat-convo-view" id="chat-doc-convo" style="display:none">
+      <div class="chat-header" id="docConvoHeader"></div>
+      <div class="chat-messages" id="docChatMessages"></div>
+      <div class="chat-input-bar">
+        <textarea class="chat-input" id="docChatInput" rows="1" placeholder="Responder…" oninput="autoResize(this)"></textarea>
+        <button class="chat-send-btn" onclick="sendDocMessage()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 8 — CADASTRO DE CLÍNICA
+════════════════════════════════════════════════════════════ -->
+<div id="screen-clinreg" class="screen">
+  <div class="clinreg-wrap">
+
+    <div class="clinreg-header">
+      <div class="clinreg-title">Cadastro de Clínica</div>
+      <div class="clinreg-sub">Preencha os dados para solicitar acesso à plataforma AutoCare</div>
+    </div>
+
+    <div class="clinreg-form" id="clinreg-form">
+
+      <div class="clinreg-section">
+        <div class="clinreg-section-label">Dados da clínica</div>
+        <div class="clinreg-field">
+          <label>Nome da clínica</label>
+          <input type="text" placeholder="Ex.: Clínica Reumato SP" />
+        </div>
+        <div class="clinreg-field">
+          <label>CNPJ</label>
+          <input type="text" placeholder="00.000.000/0000-00" />
+        </div>
+        <div class="clinreg-field">
+          <label>Número de unidades</label>
+          <select>
+            <option value="">Selecione</option>
+            <option>1 unidade</option>
+            <option>2 – 5 unidades</option>
+            <option>6 – 10 unidades</option>
+            <option>Mais de 10 unidades</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="clinreg-section">
+        <div class="clinreg-section-label">Responsável técnico</div>
+        <div class="clinreg-field">
+          <label>Nome completo</label>
+          <input type="text" placeholder="Ex.: Dr. Rafael Lima" />
+        </div>
+        <div class="clinreg-field">
+          <label>CRM / CRF</label>
+          <input type="text" placeholder="Ex.: CRM-SP 54321" />
+        </div>
+        <div class="clinreg-field">
+          <label>E-mail institucional</label>
+          <input type="email" placeholder="contato@clinica.com.br" />
+        </div>
+      </div>
+
+      <div class="clinreg-section">
+        <div class="clinreg-section-label">Especialidades atendidas</div>
+        <div class="spec-grid">
+          <label class="spec-chip"><input type="checkbox" /> Reumatologia</label>
+          <label class="spec-chip"><input type="checkbox" checked /> Neurologia</label>
+          <label class="spec-chip"><input type="checkbox" /> Dermatologia</label>
+          <label class="spec-chip"><input type="checkbox" checked /> Imunologia</label>
+          <label class="spec-chip"><input type="checkbox" /> Gastroenterologia</label>
+          <label class="spec-chip"><input type="checkbox" /> Hematologia</label>
+        </div>
+      </div>
+
+      <button class="btn-solicitar" onclick="submitClinicReg()">
+        Solicitar acesso
+      </button>
+
+    </div>
+
+    <div class="clinreg-success" id="clinreg-success">
+      <div class="success-icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div class="success-title">Solicitação recebida!</div>
+      <div class="success-sub">Nossa equipe entrará em contato em até 24h para finalizar o cadastro da sua clínica.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 9 — RELATÓRIO PHARMA
+════════════════════════════════════════════════════════════ -->
+<div id="screen-pharma" class="screen">
+  <div class="pharma-wrap">
+
+    <div class="pharma-header">
+      <div class="pharma-title">Relatório Pharma</div>
+      <div class="pharma-sub">Dados agregados e anonimizados · Atualizado em 13 mai 2026</div>
+      <div class="pharma-actions">
+        <button class="btn-pharma primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar relatório
+        </button>
+        <button class="btn-pharma secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Compartilhar com parceiro
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="pharma-kpis">
+      <div class="pharma-kpi">
+        <div class="pharma-kpi-icon">💊</div>
+        <div class="pharma-kpi-val" style="color:var(--accent)">86%</div>
+        <div class="pharma-kpi-label">Taxa média de adesão ao tratamento</div>
+        <div class="pharma-kpi-delta delta-up">↑ 3% vs. trimestre anterior</div>
+      </div>
+      <div class="pharma-kpi">
+        <div class="pharma-kpi-icon">🚪</div>
+        <div class="pharma-kpi-val" style="color:var(--red)">11%</div>
+        <div class="pharma-kpi-label">Taxa de abandono do tratamento</div>
+        <div class="pharma-kpi-delta delta-down">↑ 2% vs. trimestre anterior</div>
+      </div>
+      <div class="pharma-kpi">
+        <div class="pharma-kpi-icon">📅</div>
+        <div class="pharma-kpi-val" style="color:var(--green)">14m</div>
+        <div class="pharma-kpi-label">Tempo médio de persistência</div>
+        <div class="pharma-kpi-delta delta-up">↑ 1.2m vs. trimestre anterior</div>
+      </div>
+      <div class="pharma-kpi">
+        <div class="pharma-kpi-icon">⚠️</div>
+        <div class="pharma-kpi-val" style="color:var(--yellow)">47</div>
+        <div class="pharma-kpi-label">Eventos adversos reportados</div>
+        <div class="pharma-kpi-delta delta-up">↓ 8 vs. trimestre anterior</div>
+      </div>
+    </div>
+
+    <!-- Adesão por medicamento -->
+    <div class="pharma-card">
+      <div class="pharma-card-title">Taxa de adesão por medicamento (%)</div>
+      <div class="pharma-bar-wrap" id="pharma-bars"></div>
+    </div>
+
+    <!-- Abandono por doença -->
+    <div class="pharma-card">
+      <div class="pharma-card-title">Taxa de abandono por doença</div>
+      <div class="abandono-list">
+        <div class="abandono-row">
+          <div class="abandono-disease">Doença de Crohn</div>
+          <div class="abandono-bar-bg"><div class="abandono-bar-fill" style="width:18%;background:#ef4444"></div></div>
+          <div class="abandono-pct" style="color:#f87171">18%</div>
+        </div>
+        <div class="abandono-row">
+          <div class="abandono-disease">Esclerose Múltipla</div>
+          <div class="abandono-bar-bg"><div class="abandono-bar-fill" style="width:15%;background:#f59e0b"></div></div>
+          <div class="abandono-pct" style="color:#fbbf24">15%</div>
+        </div>
+        <div class="abandono-row">
+          <div class="abandono-disease">Lúpus Eritematoso</div>
+          <div class="abandono-bar-bg"><div class="abandono-bar-fill" style="width:12%;background:#f59e0b"></div></div>
+          <div class="abandono-pct" style="color:#fbbf24">12%</div>
+        </div>
+        <div class="abandono-row">
+          <div class="abandono-disease">Artrite Reumatoide</div>
+          <div class="abandono-bar-bg"><div class="abandono-bar-fill" style="width:8%;background:#4a9eff"></div></div>
+          <div class="abandono-pct" style="color:#4a9eff">8%</div>
+        </div>
+        <div class="abandono-row">
+          <div class="abandono-disease">Psoríase</div>
+          <div class="abandono-bar-bg"><div class="abandono-bar-fill" style="width:6%;background:#22c55e"></div></div>
+          <div class="abandono-pct" style="color:#4ade80">6%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparativo biológicos -->
+    <div class="pharma-card">
+      <div class="pharma-card-title">Comparativo entre biológicos anti-TNF</div>
+      <div style="overflow-x:auto">
+        <table class="bio-table">
+          <thead>
+            <tr>
+              <th>Medicamento</th>
+              <th>Adesão</th>
+              <th>Persistência</th>
+              <th>Ev. adversos</th>
+              <th>Rank</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Adalimumabe</strong></td>
+              <td>87%</td>
+              <td>16 meses</td>
+              <td>12</td>
+              <td><span class="bio-badge bio-best">Melhor</span></td>
+            </tr>
+            <tr>
+              <td><strong>Etanercepte</strong></td>
+              <td>82%</td>
+              <td>13 meses</td>
+              <td>17</td>
+              <td><span class="bio-badge bio-mid">Médio</span></td>
+            </tr>
+            <tr>
+              <td><strong>Infliximabe</strong></td>
+              <td>79%</td>
+              <td>11 meses</td>
+              <td>22</td>
+              <td><span class="bio-badge bio-low">Menor</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pharma-disclaimer">Dados anonimizados · n=412 pacientes · Período: Nov 2025 – Mai 2026</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL DE RISCO DE ABANDONO
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="riskModal" onclick="closeRiskModal(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <div class="modal-patient-row">
+        <div class="modal-av" id="modal-av"></div>
+        <div>
+          <div class="modal-p-name" id="modal-name"></div>
+          <div class="modal-p-meta" id="modal-meta"></div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeRiskModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Histórico do risco -->
+      <div class="modal-section-title">Histórico de risco</div>
+      <div class="risk-history" id="modal-risk-history"></div>
+
+      <!-- Registrar ação -->
+      <div class="action-form">
+        <div class="modal-section-title">Registrar ação</div>
+        <div class="action-type-grid">
+          <button class="action-type-btn selected" id="act-ligacao" onclick="selectAction('ligacao')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.06 1.22 2 2 0 012.03 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z"/></svg>
+            Ligação
+          </button>
+          <button class="action-type-btn" id="act-mensagem" onclick="selectAction('mensagem')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            Mensagem
+          </button>
+          <button class="action-type-btn" id="act-visita" onclick="selectAction('visita')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Visita
+          </button>
+        </div>
+        <textarea class="action-notes" placeholder="Notas sobre o contato (opcional)…" rows="3"></textarea>
+      </div>
+
+      <button class="btn-contatado" onclick="marcarContatado()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Marcar como contatado
+      </button>
+
+      <div class="modal-contatado-banner" id="modal-banner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Contato registrado com sucesso!
+      </div>
+
+      <!-- Histórico de ações anteriores -->
+      <div class="prev-actions">
+        <div class="modal-section-title">Ações anteriores</div>
+        <div id="modal-prev-actions"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast de sucesso -->
+<div class="toast" id="toast">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  Paciente cadastrado com sucesso!
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TELA 6 — PERFIL DO PACIENTE
+════════════════════════════════════════════════════════════ -->
+<div id="screen-profile" class="screen">
+  <div class="profile-wrap">
+
+    <button class="profile-back" onclick="show('clinic')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      Voltar para a clínica
+    </button>
+
+    <!-- Hero / info principal -->
+    <div class="profile-hero">
+      <div class="avatar">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div class="profile-info">
+        <div class="profile-name">Marina Santos</div>
+        <div style="font-size:0.82rem;color:var(--muted)">Paciente #0041 · 34 anos · F</div>
+        <div class="profile-tags">
+          <span class="ptag"><span class="dot" style="background:#4a9eff"></span>Artrite Reumatoide</span>
+          <span class="ptag"><span class="dot" style="background:#4ade80"></span>Adesão em dia</span>
+          <span class="ptag"><span class="dot" style="background:var(--muted)"></span>Em acompanhamento há 2 anos</span>
+        </div>
+      </div>
+      <div class="profile-doctor">
+        <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">Médico responsável</div>
+        <div style="font-size:0.85rem;font-weight:600">Dr. Rafael Lima</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">CRM-SP 54321</div>
+      </div>
+    </div>
+
+    <!-- Estatísticas rápidas -->
+    <div class="profile-stats">
+      <div class="pstat">
+        <div class="pstat-val" style="color:#4ade80">92%</div>
+        <div class="pstat-lbl">Adesão este mês</div>
+      </div>
+      <div class="pstat">
+        <div class="pstat-val" style="color:var(--accent2)">8</div>
+        <div class="pstat-lbl">Infusões realizadas</div>
+      </div>
+      <div class="pstat">
+        <div class="pstat-val" style="color:#fbbf24">1</div>
+        <div class="pstat-lbl">Cancelamentos no ano</div>
+      </div>
+    </div>
+
+    <!-- Medicamento atual -->
+    <div class="med-card">
+      <div class="med-card-header">
+        <div class="med-card-title">Medicamento atual</div>
+        <span class="ptag" style="border-color:rgba(74,158,255,0.3);color:var(--accent2)">Ativo</span>
+      </div>
+      <div class="med-card-body">
+        <div>
+          <div class="med-field-lbl">Medicamento</div>
+          <div class="med-field-val">Tocilizumabe</div>
+        </div>
+        <div>
+          <div class="med-field-lbl">Dose</div>
+          <div class="med-field-val">8 mg/kg IV</div>
+        </div>
+        <div>
+          <div class="med-field-lbl">Frequência</div>
+          <div class="med-field-val">A cada 4 semanas</div>
+        </div>
+        <div>
+          <div class="med-field-lbl">Início do tratamento</div>
+          <div class="med-field-val">12 mai 2024</div>
+        </div>
+        <div>
+          <div class="med-field-lbl">Próxima revisão</div>
+          <div class="med-field-val">15 ago 2026</div>
+        </div>
+        <div>
+          <div class="med-field-lbl">Local de infusão</div>
+          <div class="med-field-val">Clínica Reumato SP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histórico de infusões -->
+    <div class="history-card">
+      <div class="history-head">
+        <div class="history-title">Histórico de infusões</div>
+        <span style="font-size:0.75rem;color:var(--muted)">Últimas 5 sessões</span>
+      </div>
+
+      <div class="infusion-row">
+        <div class="inf-num">5</div>
+        <div class="inf-body">
+          <div class="inf-date-main">15 abr 2026</div>
+          <div class="inf-date-sub">Terça-feira · 09h00 — 11h20</div>
+          <div class="inf-drug">Tocilizumabe 8 mg/kg · 580 mg</div>
+        </div>
+        <span class="inf-badge inf-ok">Realizada</span>
+      </div>
+
+      <div class="infusion-row">
+        <div class="inf-num">4</div>
+        <div class="inf-body">
+          <div class="inf-date-main">18 mar 2026</div>
+          <div class="inf-date-sub">Quarta-feira · 10h00 — 12h15</div>
+          <div class="inf-drug">Tocilizumabe 8 mg/kg · 580 mg</div>
+        </div>
+        <span class="inf-badge inf-ok">Realizada</span>
+      </div>
+
+      <div class="infusion-row">
+        <div class="inf-num">3</div>
+        <div class="inf-body">
+          <div class="inf-date-main">19 fev 2026</div>
+          <div class="inf-date-sub">Quinta-feira · 09h00</div>
+          <div class="inf-drug">Tocilizumabe 8 mg/kg · 580 mg</div>
+        </div>
+        <span class="inf-badge inf-resched">Reagendada</span>
+      </div>
+
+      <div class="infusion-row">
+        <div class="inf-num">2</div>
+        <div class="inf-body">
+          <div class="inf-date-main">22 jan 2026</div>
+          <div class="inf-date-sub">Quinta-feira · 08h30 — 10h45</div>
+          <div class="inf-drug">Tocilizumabe 8 mg/kg · 560 mg</div>
+        </div>
+        <span class="inf-badge inf-ok">Realizada</span>
+      </div>
+
+      <div class="infusion-row">
+        <div class="inf-num">1</div>
+        <div class="inf-body">
+          <div class="inf-date-main">10 dez 2025</div>
+          <div class="inf-date-sub">Quarta-feira · 09h00</div>
+          <div class="inf-drug">Tocilizumabe 8 mg/kg · 560 mg</div>
+        </div>
+        <span class="inf-badge inf-cancel">Cancelada</span>
+      </div>
+    </div>
+
+    <!-- Botão principal -->
+    <button class="btn-schedule" onclick="show('register')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Agendar próxima infusão
+    </button>
+
+  </div>
+</div>
+
+<script>
+  // bar chart
+  const months = ['Dez', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai'];
+  const values = [78, 82, 75, 85, 71, 65];
+  const maxH   = 120; // px
+  const maxVal = 100;
+
+  const chart = document.getElementById('barChart');
+  months.forEach((m, i) => {
+    const pct  = values[i];
+    const h    = Math.round((pct / maxVal) * maxH);
+    const color = pct >= 80 ? '#4ade80' : pct >= 65 ? '#4a9eff' : '#fbbf24';
+    chart.innerHTML += `
+      <div class="bar-col">
+        <div class="bar-pct">${pct}%</div>
+        <div class="bar" style="height:${h}px;background:${color};opacity:${i === months.length-1 ? '1' : '0.75'}"></div>
+        <div class="bar-month">${m}</div>
+      </div>`;
+  });
+
+  function show(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    const map = { login: 0, patient: 1, chat: 2, profile: 3, clinreg: 4, clinic: 5, register: 6, chatdoc: 7, doctor: 8, pharma: 9 };
+    document.querySelectorAll('.tab-btn')[map[name]].classList.add('active');
+    const bnav = document.getElementById('bnav-' + name);
+    if (bnav) bnav.classList.add('active');
+    if (name === 'chatdoc') renderConvList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const msgs = document.getElementById('chatMessages');
+    const now = new Date();
+    const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+    const row = document.createElement('div');
+    row.className = 'msg-row patient';
+    row.innerHTML = `
+      <div class="msg-pic patient-pic">MS</div>
+      <div>
+        <div class="bubble patient">${text.replace(/</g,'&lt;')}</div>
+        <div class="bubble-meta">
+          ${time}
+          <svg class="tick" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>`;
+    msgs.insertBefore(row, document.getElementById('typingIndicator'));
+
+    input.value = '';
+    input.style.height = 'auto';
+    msgs.scrollTop = msgs.scrollHeight;
+
+    // mostra "digitando…" e responde após 1.5s
+    const typing = document.getElementById('typingIndicator');
+    typing.style.display = 'flex';
+    msgs.scrollTop = msgs.scrollHeight;
+
+    setTimeout(() => {
+      typing.style.display = 'none';
+      const replies = [
+        'Entendido! Vou verificar e retorno em breve.',
+        'Obrigado pelo aviso, Marina. Anotado!',
+        'Perfeito. Qualquer dúvida estou por aqui.',
+        'Certo! Se precisar de algo mais, pode chamar.',
+      ];
+      const reply = document.createElement('div');
+      reply.className = 'msg-row doctor';
+      const rTime = new Date();
+      const rt = rTime.getHours().toString().padStart(2,'0') + ':' + rTime.getMinutes().toString().padStart(2,'0');
+      reply.innerHTML = `
+        <div class="msg-pic doctor-pic">RL</div>
+        <div>
+          <div class="bubble doctor">${replies[Math.floor(Math.random()*replies.length)]}</div>
+          <div class="bubble-meta">${rt}</div>
+        </div>`;
+      msgs.insertBefore(reply, typing);
+      msgs.scrollTop = msgs.scrollHeight;
+    }, 1500);
+  }
+
+  /* ── Chat dual-view ─────────────────────────────────────── */
+  const docConvs = [
+    { id:'fr', initials:'FR', color:'#f87171', bg:'rgba(239,68,68,0.18)',
+      name:'Fernanda Rocha', sub:'Esclerose Múltipla',
+      lastMsg:'Estou com dor intensa nas articulações desde ontem…',
+      time:'09:47', unread:2, urgent:true,
+      msgs:[
+        {side:'patient', text:'Dra. Ana, estou com dor intensa nas articulações desde ontem à noite.', time:'09:31'},
+        {side:'patient', text:'A dor está muito forte, não consigo dobrar o joelho direito.', time:'09:32'},
+        {side:'doctor',  text:'Fernanda, entendi. Pode descrever a intensidade de 1 a 10?', time:'09:45'},
+        {side:'patient', text:'Uns 8. Tomei dipirona mas não passou.', time:'09:47'},
+      ]
+    },
+    { id:'cm', initials:'CM', color:'#fbbf24', bg:'rgba(245,158,11,0.18)',
+      name:'Carlos Menezes', sub:'Lúpus Eritematoso',
+      lastMsg:'Tenho febre desde ontem à noite, 38.5°C',
+      time:'08:32', unread:3, urgent:true,
+      msgs:[
+        {side:'patient', text:'Bom dia, comecei com febre ontem à noite. Está em 38.5°C agora.', time:'08:20'},
+        {side:'patient', text:'Estou tomando o Belimumabe normalmente conforme prescrito.', time:'08:21'},
+        {side:'patient', text:'Devo ir ao pronto-socorro ou posso aguardar a consulta?', time:'08:32'},
+      ]
+    },
+    { id:'ms', initials:'MS', color:'#4a9eff', bg:'rgba(74,158,255,0.15)',
+      name:'Marina Santos', sub:'Artrite Reumatoide',
+      lastMsg:'Obrigada Dr. Rafael! Até sexta. ✓✓',
+      time:'Ontem', unread:0, urgent:false,
+      msgs:[
+        {side:'doctor',  text:'Marina, lembre-se do jejum de 4 horas antes da coleta de sangue.', time:'14:10'},
+        {side:'patient', text:'Anotado! Farei na farmácia perto de casa.', time:'14:18'},
+        {side:'doctor',  text:'Ótimo. Traga o resultado impresso no dia da infusão.', time:'14:20'},
+        {side:'patient', text:'Obrigada Dr. Rafael! Até sexta. ✓✓', time:'14:22'},
+      ]
+    },
+    { id:'ja', initials:'JA', color:'#a78bfa', bg:'rgba(167,139,250,0.15)',
+      name:'João Almeida', sub:'Psoríase',
+      lastMsg:'Quando sai o resultado do exame de sangue?',
+      time:'Ontem', unread:1, urgent:false,
+      msgs:[
+        {side:'patient', text:'Dr. Rafael, fiz o exame de sangue na quinta-feira.', time:'11:03'},
+        {side:'patient', text:'Quando sai o resultado? Preciso antes da próxima infusão.', time:'11:05'},
+      ]
+    },
+    { id:'pf', initials:'PF', color:'#4ade80', bg:'rgba(74,222,128,0.12)',
+      name:'Paula Ferreira', sub:'Doença de Crohn',
+      lastMsg:'Confirmada a consulta para sexta-feira ✓',
+      time:'Seg', unread:0, urgent:false,
+      msgs:[
+        {side:'doctor',  text:'Paula, confirmando sua consulta para sexta-feira às 14h.', time:'10:00'},
+        {side:'patient', text:'Confirmada a consulta para sexta-feira ✓', time:'10:15'},
+      ]
+    },
+  ];
+
+  let activeChatFilter = 'all';
+  let currentDocConv = null;
+
+  function setChatView(view) {
+    const isPatient = view === 'patient';
+    document.getElementById('cvt-patient').classList.toggle('active', isPatient);
+    document.getElementById('cvt-doctor').classList.toggle('active', !isPatient);
+    document.getElementById('chat-patient-view').style.display = isPatient ? '' : 'none';
+    document.getElementById('chat-doctor-view').style.display  = isPatient ? 'none' : '';
+    if (!isPatient) renderConvList();
+  }
+
+  function setChatFilter(f) {
+    activeChatFilter = f;
+    ['all','unread','urgent'].forEach(id =>
+      document.getElementById('cf-' + id).classList.toggle('active', id === f)
+    );
+    renderConvList();
+  }
+
+  function renderConvList() {
+    const filtered = docConvs.filter(c => {
+      if (activeChatFilter === 'unread') return c.unread > 0;
+      if (activeChatFilter === 'urgent') return c.urgent;
+      return true;
+    });
+    document.getElementById('convList').innerHTML = filtered.map(c => `
+      <div class="conv-item" onclick="openDocConv('${c.id}')">
+        <div class="conv-av" style="background:${c.bg};color:${c.color}">${c.initials}</div>
+        <div class="conv-body">
+          <div class="conv-top">
+            <div class="conv-name">${c.name}</div>
+            <div class="conv-time">${c.time}</div>
+          </div>
+          <div class="conv-sub">${c.sub}</div>
+          <div class="conv-bottom">
+            <div class="conv-last ${c.unread > 0 ? 'bold' : ''}">${c.lastMsg}</div>
+            ${c.urgent  ? '<span class="conv-badge-urgent">URGENTE</span>' : ''}
+            ${c.unread > 0 ? `<span class="conv-badge-count">${c.unread}</span>` : ''}
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  function openDocConv(id) {
+    currentDocConv = docConvs.find(c => c.id === id);
+    if (!currentDocConv) return;
+    document.getElementById('chat-doc-list').style.display  = 'none';
+    document.getElementById('chat-doc-convo').style.display = '';
+    document.getElementById('docConvoHeader').innerHTML = `
+      <button class="chat-back-btn" onclick="backToDocList()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="conv-av" style="background:${currentDocConv.bg};color:${currentDocConv.color};width:36px;height:36px;font-size:0.72rem">${currentDocConv.initials}</div>
+      <div class="chat-contact" style="flex:1;min-width:0">
+        <div class="chat-contact-name">${currentDocConv.name}</div>
+        <div style="font-size:0.72rem;color:var(--muted)">${currentDocConv.sub}</div>
+      </div>
+      ${currentDocConv.urgent ? '<span class="conv-badge-urgent" style="margin-right:4px">URGENTE</span>' : ''}`;
+    const msgs = document.getElementById('docChatMessages');
+    msgs.innerHTML = '<div class="chat-date-sep">Hoje · 14 de maio de 2026</div>' +
+      currentDocConv.msgs.map(m => `
+        <div class="msg-row ${m.side === 'doctor' ? 'patient' : 'doctor'}">
+          <div class="msg-pic ${m.side === 'doctor' ? 'patient-pic' : 'doctor-pic'}" style="font-size:0.62rem">
+            ${m.side === 'doctor' ? 'RL' : currentDocConv.initials}
+          </div>
+          <div>
+            <div class="bubble ${m.side === 'doctor' ? 'patient' : 'doctor'}">${m.text}</div>
+            <div class="bubble-meta">${m.time}</div>
+          </div>
+        </div>`).join('');
+    msgs.scrollTop = msgs.scrollHeight;
+    // mark as read
+    currentDocConv.unread = 0;
+  }
+
+  function backToDocList() {
+    document.getElementById('chat-doc-convo').style.display = 'none';
+    document.getElementById('chat-doc-list').style.display  = '';
+    renderConvList();
+  }
+
+  function sendDocMessage() {
+    const input = document.getElementById('docChatInput');
+    const text = input.value.trim();
+    if (!text || !currentDocConv) return;
+    const msgs = document.getElementById('docChatMessages');
+    const time = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    const row = document.createElement('div');
+    row.className = 'msg-row patient';
+    row.innerHTML = `
+      <div class="msg-pic patient-pic" style="font-size:0.62rem">RL</div>
+      <div>
+        <div class="bubble patient">${text.replace(/</g,'&lt;')}</div>
+        <div class="bubble-meta">${time}</div>
+      </div>`;
+    msgs.appendChild(row);
+    input.value = ''; input.style.height = 'auto';
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function cadastrar() {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  /* ── Cadastro de Clínica ─────────────────────────────────── */
+  function submitClinicReg() {
+    document.getElementById('clinreg-form').classList.add('hidden');
+    document.getElementById('clinreg-success').classList.add('show');
+  }
+
+  /* ── Pharma bar chart ────────────────────────────────────── */
+  const pharmaMeds = [
+    { name: 'Adalimumabe',   pct: 87, color: '#4a9eff' },
+    { name: 'Tocilizumabe',  pct: 91, color: '#22c55e' },
+    { name: 'Natalizumabe',  pct: 78, color: '#f59e0b' },
+    { name: 'Belimumabe',    pct: 83, color: '#a78bfa' },
+    { name: 'Ustekinumabe',  pct: 89, color: '#22c55e' },
+    { name: 'Secukinumabe',  pct: 85, color: '#4a9eff' },
+  ];
+  const pharmaMaxH = 70;
+  document.getElementById('pharma-bars').innerHTML = pharmaMeds.map(m => {
+    const ph = Math.round((m.pct / 100) * pharmaMaxH);
+    return `<div class="pharma-bar-col">
+      <div class="pharma-bar-pct">${m.pct}%</div>
+      <div class="pharma-bar-fill" style="height:${ph}px;background:${m.color};border-radius:6px 6px 0 0;align-self:flex-end;width:100%"></div>
+      <div class="pharma-bar-name">${m.name}</div>
+    </div>`;
+  }).join('');
+
+  /* ── Modal de risco ──────────────────────────────────────── */
+  const riskData = {
+    fernanda: {
+      initials: 'FR', type: 'crit',
+      name: 'Fernanda Rocha',
+      meta: 'Esclerose Múltipla · 23 dias sem contato',
+      history: [
+        { date: '07 Mai 08:00', desc: 'Sem registro de medicação há 20 dias — alerta automático gerado', color: '#ef4444' },
+        { date: '25 Abr 09:15', desc: 'Última confirmação de medicação registrada no app', color: '#22c55e' },
+        { date: '18 Abr 14:00', desc: 'Infusão de Natalizumabe realizada com sucesso', color: '#22c55e' },
+        { date: '10 Abr 11:30', desc: 'Paciente não respondeu ao lembrete de infusão', color: '#f59e0b' },
+      ],
+      prevActions: [
+        { icon: '📞', date: '02 Mai · 10:22', desc: 'Ligação realizada — sem resposta', by: 'Dra. Ana Carvalho' },
+        { icon: '💬', date: '28 Abr · 16:05', desc: 'Mensagem enviada via WhatsApp sobre próxima infusão', by: 'Enfermeira Paula' },
+      ]
+    },
+    carlos: {
+      initials: 'CM', type: 'late',
+      name: 'Carlos Menezes',
+      meta: 'Lúpus Eritematoso · 9 dias em atraso',
+      history: [
+        { date: 'Ontem 14:30', desc: 'Carlos não respondeu ao lembrete de infusão — risco moderado', color: '#f59e0b' },
+        { date: '05 Mai 09:00', desc: 'Infusão de Belimumabe em atraso de 9 dias', color: '#f59e0b' },
+        { date: '20 Abr 10:00', desc: 'Última infusão de Belimumabe realizada normalmente', color: '#22c55e' },
+      ],
+      prevActions: [
+        { icon: '💬', date: '08 Mai · 09:15', desc: 'Mensagem de lembrete enviada — não respondeu', by: 'Enfermeira Paula' },
+      ]
+    }
+  };
+
+  let selectedAction = 'ligacao';
+
+  function selectAction(type) {
+    ['ligacao','mensagem','visita'].forEach(t => {
+      document.getElementById('act-' + t).classList.remove('selected');
+    });
+    document.getElementById('act-' + type).classList.add('selected');
+    selectedAction = type;
+  }
+
+  function openRiskModal(patient) {
+    const d = riskData[patient];
+    document.getElementById('modal-av').textContent = d.initials;
+    document.getElementById('modal-av').className = 'modal-av ' + d.type;
+    document.getElementById('modal-name').textContent = d.name;
+    document.getElementById('modal-meta').textContent = d.meta;
+
+    document.getElementById('modal-risk-history').innerHTML = d.history.map((h, i) =>
+      `<div class="rh-item">
+        <div class="rh-line-wrap">
+          <div class="rh-dot" style="background:${h.color}"></div>
+          ${i < d.history.length - 1 ? '<div class="rh-line"></div>' : ''}
+        </div>
+        <div>
+          <div class="rh-date">${h.date}</div>
+          <div class="rh-desc">${h.desc}</div>
+        </div>
+      </div>`
+    ).join('');
+
+    document.getElementById('modal-prev-actions').innerHTML = d.prevActions.map(a =>
+      `<div class="prev-action-item">
+        <div class="prev-action-icon">${a.icon}</div>
+        <div>
+          <div class="prev-action-date">${a.date}</div>
+          <div class="prev-action-desc">${a.desc}</div>
+          <div class="prev-action-by">${a.by}</div>
+        </div>
+      </div>`
+    ).join('');
+
+    document.getElementById('modal-banner').classList.remove('show');
+    document.querySelector('.action-notes').value = '';
+    selectAction('ligacao');
+    document.getElementById('riskModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeRiskModal(e) {
+    if (e && e.target !== document.getElementById('riskModal')) return;
+    document.getElementById('riskModal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function marcarContatado() {
+    document.getElementById('modal-banner').classList.add('show');
+    document.querySelector('.btn-contatado').disabled = true;
+    document.querySelector('.btn-contatado').style.opacity = '0.5';
+    setTimeout(() => {
+      closeRiskModal({target: document.getElementById('riskModal')});
+      document.querySelector('.btn-contatado').disabled = false;
+      document.querySelector('.btn-contatado').style.opacity = '';
+    }, 1800);
+  }
+</script>
+
+</body>
+</html>
